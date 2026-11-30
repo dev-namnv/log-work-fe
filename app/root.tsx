@@ -65,23 +65,27 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	if (isRouteErrorResponse(error)) {
 		message = error.status === 404 ? '404' : 'Error';
 		details =
-			error.status === 404
+			(typeof error.data === 'string' && error.data) ||
+			error.statusText ||
+			(error.status === 404
 				? 'The requested page could not be found.'
-				: error.statusText || details;
+				: details);
 	} else if (import.meta.env.DEV && error && error instanceof Error) {
 		details = error.message;
 		stack = error.stack;
 	}
 
 	return (
-		<main className="pt-16 p-4 container mx-auto">
-			<h1>{message}</h1>
-			<p>{details}</p>
-			{stack && (
-				<pre className="w-full p-4 overflow-x-auto">
-					<code>{stack}</code>
-				</pre>
-			)}
+		<main className="min-h-screen flex items-center justify-center p-4">
+			<div className="flex flex-col items-center text-center gap-4 max-w-md">
+				<h1 className="text-2xl font-semibold">{message}</h1>
+				<p className="text-muted-foreground">{details}</p>
+				{stack && (
+					<pre className="w-full p-4 overflow-x-auto rounded-md bg-muted text-left text-xs">
+						<code>{stack}</code>
+					</pre>
+				)}
+			</div>
 		</main>
 	);
 }

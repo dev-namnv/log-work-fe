@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigation, useSearchParams } from 'react-router';
 import { HolidayService } from '~/apis/holiday.service';
+import { ApiException } from '~/apis/http';
 import { WorkLogService } from '~/apis/work-log.service';
 import CalendarView from '~/components/work-log/CalendarView';
 import { DayBadges, SessionTimes } from '~/components/work-log/SessionCells';
@@ -33,18 +34,22 @@ export async function clientLoader({
 		const holidays = await HolidayService.listByYear(data.year).catch(() => []);
 		return { ...data, holidays };
 	} catch (error) {
-		if (error instanceof Response) {
-			if (error.status === 404) {
-				throw new Response('Báo cáo chia sẻ không tồn tại hoặc đã hết hạn', {
-					status: 404,
-				});
-			}
-			if (error.status === 400) {
-				throw new Response('Yêu cầu không hợp lệ', { status: 400 });
-			}
-			if (error.status === 410) {
-				throw new Response('Báo cáo chia sẻ đã hết hạn', { status: 410 });
-			}
+		const status =
+			error instanceof Response
+				? error.status
+				: error instanceof ApiException
+					? error.statusCode
+					: 500;
+		if (status === 404) {
+			throw new Response('Báo cáo chia sẻ không tồn tại hoặc đã hết hạn', {
+				status: 404,
+			});
+		}
+		if (status === 400) {
+			throw new Response('Yêu cầu không hợp lệ', { status: 400 });
+		}
+		if (status === 410) {
+			throw new Response('Báo cáo chia sẻ đã hết hạn', { status: 410 });
 		}
 		throw new Response('Internal Server Error', { status: 500 });
 	}
