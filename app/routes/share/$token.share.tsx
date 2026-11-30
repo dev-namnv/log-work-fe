@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigation, useSearchParams } from 'react-router';
 import { WorkLogService } from '~/apis/work-log.service';
 import CalendarView from '~/components/work-log/CalendarView';
 import { isoToDDMM, isoToWeekday } from '~/lib/date';
@@ -8,13 +9,22 @@ import { DayBadges, SessionTimes } from '~/components/work-log/SessionCells';
 import type { WorkLog } from '~/types';
 import type { Route } from './+types/$token.share';
 
-export async function clientLoader({ params }: { params: { token: string } }) {
+export async function clientLoader({
+	params,
+	request,
+}: {
+	params: { token: string };
+	request: Request;
+}) {
 	const token = params.token;
 	if (!token) {
 		throw new Response('Token is required', { status: 400 });
 	}
+	const url = new URL(request.url);
+	const month =
+		Number(url.searchParams.get('month')) || new Date().getMonth() + 1;
 	try {
-		const data = await WorkLogService.viewShare(token);
+		const data = await WorkLogService.viewShare(token, { month });
 		if (!data) {
 			throw new Response('Share not found', { status: 404 });
 		}
@@ -134,7 +144,13 @@ function LogRow({
 export default function ShareViewPage({ loaderData }: Route.ComponentProps) {
 	const data = loaderData;
 	const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+	const [, setSearchParams] = useSearchParams();
+	const isLoading = useNavigation().state === 'loading';
 	const { share, account, organization, month, year } = data;
+
+	function setMonthParam(m: number) {
+		setSearchParams({ month: String(m) });
+	}
 	const fullName = `${account.firstName} ${account.lastName}`;
 	const orgName = organization?.name ?? 'Tất cả tổ chức';
 	const rateColor =
@@ -178,7 +194,11 @@ export default function ShareViewPage({ loaderData }: Route.ComponentProps) {
 				</div>
 			</header>
 
-			<main className="mx-auto max-w-screen-lg px-4 sm:px-6 py-8 space-y-6">
+			<main
+				className={cn(
+					'mx-auto max-w-screen-lg px-4 sm:px-6 py-8 space-y-6 transition-opacity',
+					isLoading && 'pointer-events-none opacity-50',
+				)}>
 				{/* Subject */}
 				<div className="rounded-lg border bg-muted/30 px-5 py-4">
 					<h1 className="font-semibold text-base">{share.label}</h1>
@@ -189,8 +209,40 @@ export default function ShareViewPage({ loaderData }: Route.ComponentProps) {
 						<span>·</span>
 						<span>{orgName}</span>
 						<span>·</span>
-						<span>
-							Tháng {month}/{year}
+						<span className="flex items-center gap-1">
+							<select
+								title="Chọn tháng"
+								value={month}
+								onChange={(e) => setMonthParam(Number(e.target.value))}
+								className="h-7 rounded-md border border-input bg-transparent px-1.5 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+								{Array.from({ length: 12 }, (_, i) => (
+									<option key={i + 1} value={i + 1}>
+										Tháng {i + 1}
+									</option>
+								))}
+							</select>
+							<span>/ {year}</span>
+							{isLoading && (
+								<svg
+									className="animate-spin h-3.5 w-3.5 text-muted-foreground"
+									xmlns="http://www.w3.org/2000/svg"
+									fill="none"
+									viewBox="0 0 24 24">
+									<circle
+										className="opacity-25"
+										cx="12"
+										cy="12"
+										r="10"
+										stroke="currentColor"
+										strokeWidth="4"
+									/>
+									<path
+										className="opacity-75"
+										fill="currentColor"
+										d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"
+									/>
+								</svg>
+							)}
 						</span>
 						{share.expiresAt && (
 							<>

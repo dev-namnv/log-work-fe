@@ -56,7 +56,7 @@ export interface OrgReportDto {
 }
 
 export interface CreateShareDto {
-	month: number;
+	month?: number; // bỏ trống -> BE dùng tháng hiện tại
 	year: number;
 	organizationId?: string;
 	label?: string;
@@ -175,7 +175,12 @@ export class WorkLogService {
 	/**
 	 * Xem báo cáo qua link chia sẻ — không yêu cầu đăng nhập.
 	 */
-	static viewShare(token: string): Promise<WorkLogShareView> {
-		return http.get<WorkLogShareView>(`/work-log/share/${token}/view`);
+	static viewShare(
+		token: string,
+		params?: { month?: number },
+	): Promise<WorkLogShareView> {
+		return http.get<WorkLogShareView>(`/work-log/share/${token}/view`, {
+			params,
+		});
 	}
 }

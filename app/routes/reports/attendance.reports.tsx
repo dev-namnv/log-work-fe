@@ -122,7 +122,6 @@ function isExpired(expiresAt: string | null): boolean {
 
 interface SharePanelProps {
 	onClose: () => void;
-	defaultMonth: number;
 	defaultYear: number;
 	defaultOrgId: string;
 	orgOptions: { _id: string; name: string }[];
@@ -130,12 +129,11 @@ interface SharePanelProps {
 
 function SharePanel({
 	onClose,
-	defaultMonth,
 	defaultYear,
 	defaultOrgId,
 	orgOptions,
 }: SharePanelProps) {
-	const [month, setMonth] = useState(defaultMonth);
+	const [month, setMonth] = useState(0); // 0 = tháng hiện tại
 	const [year, setYear] = useState(defaultYear);
 	const [orgId, setOrgId] = useState(defaultOrgId);
 	const [label, setLabel] = useState('');
@@ -150,7 +148,7 @@ function SharePanel({
 	function handleCreate(e: React.FormEvent) {
 		e.preventDefault();
 		createShare.mutate({
-			month,
+			month: month || undefined, // 0 -> BE dùng tháng hiện tại
 			year,
 			organizationId: orgId || undefined,
 			label: label || undefined,
@@ -221,6 +219,7 @@ function SharePanel({
 										value={month}
 										onChange={(e) => setMonth(Number(e.target.value))}
 										className="flex h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+										<option value={0}>Tháng hiện tại</option>
 										{Array.from({ length: 12 }, (_, i) => (
 											<option key={i + 1} value={i + 1}>
 												Tháng {i + 1}
@@ -741,7 +740,6 @@ export default function AttendanceReportPage() {
 			{shareOpen && (
 				<SharePanel
 					onClose={() => setShareOpen(false)}
-					defaultMonth={month}
 					defaultYear={year}
 					defaultOrgId={orgId}
 					orgOptions={orgs?.data ?? []}
