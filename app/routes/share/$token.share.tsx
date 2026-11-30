@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigation, useSearchParams } from 'react-router';
+import { HolidayService } from '~/apis/holiday.service';
 import { WorkLogService } from '~/apis/work-log.service';
 import CalendarView from '~/components/work-log/CalendarView';
+import { DayBadges, SessionTimes } from '~/components/work-log/SessionCells';
 import { isoToDDMM, isoToWeekday } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import { isOpen } from '~/lib/work-log';
-import { DayBadges, SessionTimes } from '~/components/work-log/SessionCells';
 import type { WorkLog } from '~/types';
 import type { Route } from './+types/$token.share';
 
@@ -28,7 +29,9 @@ export async function clientLoader({
 		if (!data) {
 			throw new Response('Share not found', { status: 404 });
 		}
-		return data;
+		// Lễ/làm bù để lịch phân biệt ngày nghỉ bù với ngày vắng.
+		const holidays = await HolidayService.listByYear(data.year).catch(() => []);
+		return { ...data, holidays };
 	} catch (error) {
 		if (error instanceof Response) {
 			if (error.status === 404) {
@@ -163,6 +166,7 @@ export default function ShareViewPage({ loaderData }: Route.ComponentProps) {
 	const sortedLogs = [...data.logs].sort(
 		(a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
 	);
+	const holidayMap = new Map((data.holidays ?? []).map((h) => [h.date, h]));
 
 	return (
 		<div className="min-h-screen bg-background">
@@ -370,6 +374,7 @@ export default function ShareViewPage({ loaderData }: Route.ComponentProps) {
 								month={month}
 								year={year}
 								standardHoursPerDay={data.standardHoursPerDay}
+								holidays={holidayMap}
 							/>
 						) : (
 							<div className="rounded-lg border overflow-x-auto">
