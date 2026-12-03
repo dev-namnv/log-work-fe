@@ -25,6 +25,6 @@ export class HolidayService {
 
 	/** Admin: xoá ngày lễ. */
 	static remove(id: string): Promise<void> {
-		return http.delete<void>(`/holidays/${id}/delete`);
+		return http.delete<void>(`/holidays/${id}`);
 	}
 }
