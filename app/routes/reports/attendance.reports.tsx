@@ -406,20 +406,22 @@ function ShareLinkCard({
 				)}
 			</p>
 			<div className="flex items-center gap-2 pt-0.5">
-				<select
-					title="Chọn tháng"
-					value={month}
-					onChange={(e) => setMonth(Number(e.target.value))}
-					className="h-7 rounded-md border border-input bg-transparent px-1.5 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
-					<option key="current-month" value={0}>
-						Tháng hiện tại
-					</option>
-					{Array.from({ length: 12 }, (_, i) => (
-						<option key={i + 1} value={i + 1}>
-							Tháng {i + 1}
+				{!share.month && (
+					<select
+						title="Chọn tháng"
+						value={month}
+						onChange={(e) => setMonth(Number(e.target.value))}
+						className="h-7 rounded-md border border-input bg-transparent px-1.5 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+						<option key="current-month" value={0}>
+							Tháng hiện tại
 						</option>
-					))}
-				</select>
+						{Array.from({ length: 12 }, (_, i) => (
+							<option key={i + 1} value={i + 1}>
+								Tháng {i + 1}
+							</option>
+						))}
+					</select>
+				)}
 				<button
 					type="button"
 					onClick={() => handleCopy(month)}
