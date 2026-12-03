@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CalendarView from '~/components/work-log/CalendarView';
+import { DayBadges, SessionTimes } from '~/components/work-log/SessionCells';
 import { useAuth } from '~/contexts/auth-context';
 import { useHolidaysQuery } from '~/hooks/use-holiday-queries';
 import { useOrganizationsQuery } from '~/hooks/use-organization-queries';
@@ -13,7 +14,6 @@ import {
 } from '~/hooks/use-work-log-queries';
 import { cn } from '~/lib/utils';
 import { isOpen } from '~/lib/work-log';
-import { DayBadges, SessionTimes } from '~/components/work-log/SessionCells';
 import type { WorkLog, WorkLogShare } from '~/types';
 
 export function meta() {
@@ -110,9 +110,9 @@ function LogRow({
 // Share panel helpers
 // ---------------------------------------------------------------------------
 
-function formatShareUrl(token: string): string {
-	if (typeof window === 'undefined') return `/share/${token}`;
-	return `${window.location.origin}/share/${token}`;
+function formatShareUrl(token: string, month?: number): string {
+	const url = `${window.location.origin}/share/${token}`;
+	return month ? `${url}?month=${month}` : url;
 }
 
 function isExpired(expiresAt: string | null): boolean {
@@ -156,8 +156,8 @@ function SharePanel({
 		});
 	}
 
-	function handleCopy(share: WorkLogShare) {
-		const url = formatShareUrl(share.token);
+	function handleCopy(share: WorkLogShare, month?: number) {
+		const url = formatShareUrl(share.token, month);
 		navigator.clipboard.writeText(url).then(() => {
 			setCopiedId(share._id);
 			setTimeout(() => setCopiedId(null), 2000);
@@ -322,7 +322,7 @@ function SharePanel({
 									key={share._id}
 									share={share}
 									copied={copiedId === share._id}
-									onCopy={() => handleCopy(share)}
+									onCopy={(month) => handleCopy(share, month)}
 									onRevoke={() => revokeShare.mutate(share._id)}
 									revoking={
 										revokeShare.isPending && revokeShare.variables === share._id
@@ -341,7 +341,7 @@ function SharePanel({
 										key={share._id}
 										share={share}
 										copied={copiedId === share._id}
-										onCopy={() => handleCopy(share)}
+										onCopy={(month) => handleCopy(share, month)}
 										onRevoke={() => revokeShare.mutate(share._id)}
 										revoking={
 											revokeShare.isPending &&
@@ -369,7 +369,7 @@ function ShareLinkCard({
 }: {
 	share: WorkLogShare;
 	copied: boolean;
-	onCopy: () => void;
+	onCopy: (month?: number) => void;
 	onRevoke: () => void;
 	revoking: boolean;
 	dimmed?: boolean;
@@ -378,6 +378,15 @@ function ShareLinkCard({
 		share.organization && typeof share.organization === 'object'
 			? share.organization.name
 			: 'Tất cả tổ chức';
+	const [month, setMonth] = useState(0);
+
+	const handleCopy = (month?: number) => {
+		if (month) {
+			onCopy(month);
+		} else {
+			onCopy();
+		}
+	};
 
 	return (
 		<div
@@ -387,7 +396,8 @@ function ShareLinkCard({
 			)}>
 			<p className="font-medium leading-tight line-clamp-1">{share.label}</p>
 			<p className="text-xs text-muted-foreground">
-				T{share.month}/{share.year} · {orgName}
+				{share.month ? `T${share.month}/` : ''}
+				{share.year} · {orgName}
 				{share.expiresAt && (
 					<>
 						{' '}
@@ -396,9 +406,23 @@ function ShareLinkCard({
 				)}
 			</p>
 			<div className="flex items-center gap-2 pt-0.5">
+				<select
+					title="Chọn tháng"
+					value={month}
+					onChange={(e) => setMonth(Number(e.target.value))}
+					className="h-7 rounded-md border border-input bg-transparent px-1.5 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+					<option key="current-month" value={0}>
+						Tháng hiện tại
+					</option>
+					{Array.from({ length: 12 }, (_, i) => (
+						<option key={i + 1} value={i + 1}>
+							Tháng {i + 1}
+						</option>
+					))}
+				</select>
 				<button
 					type="button"
-					onClick={onCopy}
+					onClick={() => handleCopy(month)}
 					className="flex-1 flex items-center justify-center gap-1.5 h-7 rounded-md border text-xs font-medium hover:bg-accent transition-colors">
 					{copied ? (
 						<>
@@ -713,10 +737,10 @@ export default function AttendanceReportPage() {
 								<tbody>
 									{sortedLogs.map((log) => (
 										<LogRow
-										key={log._id}
-										log={log}
-										standardHoursPerDay={report.standardHoursPerDay}
-									/>
+											key={log._id}
+											log={log}
+											standardHoursPerDay={report.standardHoursPerDay}
+										/>
 									))}
 								</tbody>
 								<tfoot>
